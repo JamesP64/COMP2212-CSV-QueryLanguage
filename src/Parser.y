@@ -1,14 +1,15 @@
 {
- module Parser where
- import Lexer
+module Parser where
+import Lexer
 }
 
 %name parse
 %tokentype { Token }
 %error { parseError }
 %token 
-    int                    { TokenInt $$ }
-    [a-zA-Z][a-zA-Z0-9]*   { TokenIdentifier $$ }
+    INT                    { TokenInt $$ }
+    FLOAT                  { TokenFloat $$ }
+    IDENT                  { TokenIdentifier $$ }
     "|"                    { TokenPipe }
     "COMBINE"              { TokenCombine }
     "WITH"                 { TokenWith }
@@ -40,13 +41,15 @@
     "+"                    { TokenAdd }
     "-"                    { TokenMinus }
     "/"                    { TokenDiv }
-    "&"                    { TokenPercent }
+    "%"                    { TokenPercent }
     "IF"                   { TokenIf }
     "THEN"                 { TokenThen }
     "ELSE"                 { TokenElse }
     "."                    { TokenDot }
 
 %right "IF" "THEN" "ELSE"
+%right UPLUS
+%right UMINUS
 
 %left "||" 
 %left "&&"  
@@ -62,8 +65,9 @@
 Query  : Command                   { QuerySingle $1 }
        | Command Pipe              { QueryPipe $1 $2 }
 
-Pipe   : "|" Command               { Pipe $2 }
+Pipe   : "|" Query               { Pipe $2 }
 
+ColumnVar : "$" INT { ColumnVar $2 }
 
 
 Command : Combine                  { CommandCombine $1 }
@@ -81,8 +85,8 @@ Filter   : "FILTER" Source "WHERE" Expr { Filter $2 $4 }
 
 Extract  : "EXTRACT" Source "COLUMNS" Columns { Extract $2 $4 }
 
-Sort     : "SORT" Source "BY" Column_Var "DESC" { DescSort $2 $4 }
-         | "SORT" Source "BY" Column_Var "ASC" { AscSort $2 $4 }
+Sort     : "SORT" Source "BY" ColumnVar "DESC" { DescSort $2 $4 }
+         | "SORT" Source "BY" ColumnVar "ASC" { AscSort $2 $4 }
 
 
 
@@ -93,10 +97,7 @@ Sources  : Source              { [$1] }
          | Source "," Sources  { $1 : $3 }
 
 
-
-Column_Var : "$" Digit { ColumnVar $2 }
-
-Column     : Column_Var { ColumnSingle $1 }
+Column     : ColumnVar { ColumnSingle $1 }
            | Range { ColumnRange $1 }
 
 
@@ -104,7 +105,7 @@ Column     : Column_Var { ColumnSingle $1 }
 ColumnVarWithStar : "*"       { ColumnWildcard }
                   | ColumnVar { ColumnVarRef $1 }
 
-Range : ColumnVar ".." ColumnVarWithStar { ColumnRange $1 $3 }
+Range : ColumnVar ".." ColumnVarWithStar { Range $1 $3 }
 
 
 
@@ -121,10 +122,10 @@ Columns : ColumnOrExpr                { [$1] }
 Expr     : OrExpr { $1 }
 
 OrExpr   : AndExpr            { $1 }   
-         | OrExpr "||" AndExpr { Or $1 $3 }  
+         | OrExpr "||" AndExpr { OrExpr $1 $3 }  
 
-AndExpr  : CompExpr           { $1 }   
-         | AndExpr "&&" CompExpr { And $1 $3 }  
+AndExpr  : CompExpr           { CompExpr $1 }   
+         | AndExpr "&&" CompExpr { AndExpr $1 (CompExpr $3) }  
 
 
 
@@ -173,7 +174,7 @@ Args : { [] }
 
 
 
-Identifier : IDENTIFIER { Identifier $1 }
+Identifier : IDENT { Identifier $1 }
 
 Number : INT    { IntNum $1 }
        | FLOAT  { FloatNum $1 }
@@ -188,7 +189,7 @@ data Query
     | QueryPipe Command Pipe
     deriving (Show, Eq)
 
-data Pipe = Pipe Command
+data Pipe = Pipe Query
     deriving (Show, Eq)
 
 data Command
@@ -233,7 +234,7 @@ data ColumnVarWithStar
     | ColumnVarRef ColumnVar
     deriving (Show, Eq)
 
-data Range = ColumnRange ColumnVar ColumnVarWithStar
+data Range = Range ColumnVar ColumnVarWithStar
     deriving (Show, Eq)
 
 data ColumnOrExpr

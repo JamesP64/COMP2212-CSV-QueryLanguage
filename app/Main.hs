@@ -1,5 +1,5 @@
 import Lexer
-import Grammar
+import Parser
 import Eval
 import System.IO
 import System.Environment
@@ -12,5 +12,5 @@ main = do
             contents <- readFile fileName
             let tree = parse $ alexScanTokens contents
             print tree
-            print $ eval 2
+            print $ eval tree
         _ -> putStrLn "Usage: runhaskell Main.hs <input-file>"

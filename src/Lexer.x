@@ -1,15 +1,18 @@
 {
-    module Lexer where
+module Lexer where
 }
 
 %wrapper "basic"
 $digit = 0-9
 $alpha = [a-zA-Z]
+@IDENT = [a-zA-Z][a-zA-Z0-9]*
+FLOAT  = [0-9]+ "." [0-9]+
 
 tokens :-
 $white+                   ;
 "--".*                    ;
 $digit+                   { \s -> TokenInt (read s) }
+FLOAT                     { \s -> TokenFloat (read s) }
 \|                        { \s -> TokenPipe }
 "COMBINE"                 { \s -> TokenCombine }
 "WITH"                    { \s -> TokenWith }
@@ -24,7 +27,7 @@ $digit+                   { \s -> TokenInt (read s) }
 "DESC"                    { \s -> TokenDescending }
 "ASC"                     { \s -> TokenAscending }
 ".csv"                    { \s -> TokenCSV }
-[a-zA-Z][a-zA-Z0-9]*      { \s -> TokenIdentifier s }
+$alpha+                    { \s -> TokenIdentifier s }
 "("                       { \s -> TokenOpenBracket}
 ")"                       { \s -> TokenClosedBracket}
 \,                        { \s -> TokenComma }
@@ -42,15 +45,17 @@ $digit+                   { \s -> TokenInt (read s) }
 \+                        { \s -> TokenAdd }
 \-                        { \s -> TokenMinus }
 "/"                       { \s -> TokenDiv }
-"&"                       { \s -> TokenPercent }
+"%"                       { \s -> TokenPercent }
 "IF"                      { \s -> TokenIf }
 "THEN"                    { \s -> TokenThen }
 "ELSE"                    { \s -> TokenElse }
 \.                        { \s -> TokenDot}
+.                         { \s -> error $ "Unexpected character: " ++ s }
 
 {
 data Token =
     TokenInt Int            |
+    TokenFloat Float        |
     TokenPipe               |
     TokenCombine            |
     TokenWith               |
