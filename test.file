@@ -1,0 +1,1 @@
+FILTER A.csv WHERE $2 != "" | EXTRACT COLUMNS $1, $2 | SORT BY $2
