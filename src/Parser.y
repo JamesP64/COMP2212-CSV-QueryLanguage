@@ -10,6 +10,7 @@ import Lexer
     INT                    { TokenInt $$ }
     FLOAT                  { TokenFloat $$ }
     IDENT                  { TokenIdentifier $$ }
+    STRING                 { TokenString $$ }
     "|"                    { TokenPipe }
     "COMBINE"              { TokenCombine }
     "WITH"                 { TokenWith }
@@ -75,18 +76,23 @@ Command : Combine                  { CommandCombine $1 }
         |  Extract                  { CommandExtract $1 }
         |  Sort                     { CommandSort $1 }
 
-Combine  : "COMBINE" Source "WITH" Sources CombineTypeOpt { Combine $2 $4 $5 }
+Combine  : "COMBINE" Source "WITH" Sources CombineTypeOpt { Combine (Just $2) $4 $5 }
+         | "COMBINE" "WITH" Sources CombineTypeOpt { Combine Nothing $3 $4 }
 
 CombineTypeOpt : "CHAIN"   { Chain }
               | "PRODUCT" { Product }
               |           { Chain }
 
-Filter   : "FILTER" Source "WHERE" Expr { Filter $2 $4 }
+Filter   : "FILTER" Source "WHERE" Expr { Filter (Just $2) $4 }
+         | "FILTER" "WHERE" Expr { Filter Nothing $3 }
 
-Extract  : "EXTRACT" Source "COLUMNS" Columns { Extract $2 $4 }
+Extract  : "EXTRACT" Source "COLUMNS" Columns { Extract (Just $2) $4 }
+         | "EXTRACT" "COLUMNS" Columns { Extract Nothing $3 }
 
-Sort     : "SORT" Source "BY" ColumnVar "DESC" { DescSort $2 $4 }
-         | "SORT" Source "BY" ColumnVar "ASC" { AscSort $2 $4 }
+Sort     : "SORT" Source "BY" ColumnVar "DESC" { DescSort (Just $2) $4 }
+         | "SORT" Source "BY" ColumnVar "ASC" { AscSort (Just $2) $4 }
+         | "SORT" "BY" ColumnVar "DESC" { DescSort Nothing $3 }
+         | "SORT" "BY" ColumnVar "ASC" { AscSort Nothing $3 }
 
 
 
@@ -127,38 +133,18 @@ OrExpr   : AndExpr            { $1 }
 AndExpr  : CompExpr           { CompExpr $1 }   
          | AndExpr "&&" CompExpr { AndExpr $1 (CompExpr $3) }  
 
-
-
 CompOp : "==" { EqualsOp }
        | "!=" { NEqualsOp }
-       | ">"  { GreaterThanOp }
-       | "<"  { LessThanOp }
-       | ">=" { GreaterThanOreEqualOp }
-       | "<=" { LessThanOrEqualOp }
 
-CompExpr : AddExpr                   { CompSingle $1 }
-         | CompExpr CompOp AddExpr    { CompBinary $1 $2 $3 }
-
-
-
-AddExpr : Term                { AddSingle $1 }
-        | AddExpr "+" Term    { AddBinary $1 AddOp $3 }
-        | AddExpr "-" Term    { AddBinary $1 SubOp $3 }
-
-Term : Factor                { TermSingle $1 }
-     | Term "*" Factor       { TermBinary $1 MulOp $3 }
-     | Term "/" Factor       { TermBinary $1 DivOp $3 }
-     | Term "%" Factor       { TermBinary $1 ModOp $3 }
-
-Factor : Primary           { FactorPrimary $1 }
-       | "+" Factor  %prec UPLUS  { FactorUnary Plus $2 }
-       | "-" Factor  %prec UMINUS { FactorUnary Minus $2 }
+CompExpr : Primary                   { CompSingle $1 }
+         | CompExpr CompOp Primary    { CompBinary $1 $2 $3 }
 
 Primary : Number       { PrimaryNumber $1 }
         | ColumnVar    { PrimaryColumnVar $1 }
         | FnCall       { PrimaryFnCall $1 }
         | "(" Expr ")" { PrimaryParen $2 }
         | IfStmt       { PrimaryIf $1 }
+        | STRING       { PrimaryString $1 }
 
 
 
@@ -183,7 +169,7 @@ Number : INT    { IntNum $1 }
 
 {
 parseError :: [Token] -> a
-parseError _ = error "Parse error"
+parseError err = error ("Parse error: " ++ (show err))
 data Query
     = QuerySingle Command
     | QueryPipe Command Pipe
@@ -199,21 +185,21 @@ data Command
     | CommandSort Sort
     deriving (Show, Eq)
 
-data Combine = Combine Source [Source] CombineType
+data Combine = Combine (Maybe Source) [Source] CombineType
     deriving (Show, Eq)
 
 data CombineType = Chain | Product
     deriving (Show, Eq)
 
-data Filter = Filter Source Expr
+data Filter = Filter (Maybe Source) Expr
     deriving (Show, Eq)
 
-data Extract = Extract Source [ColumnOrExpr]
+data Extract = Extract (Maybe Source) [ColumnOrExpr]
     deriving (Show, Eq)
 
 data Sort
-    = DescSort Source ColumnVar
-    | AscSort Source ColumnVar
+    = DescSort (Maybe Source) ColumnVar
+    | AscSort (Maybe Source) ColumnVar
     deriving (Show, Eq)
 
 data Source
@@ -249,41 +235,13 @@ data Expr
     deriving (Show, Eq)
 
 data CompExpr
-    = CompSingle AddExpr
-    | CompBinary CompExpr CompOp AddExpr
+    = CompSingle Primary
+    | CompBinary CompExpr CompOp Primary
     deriving (Show, Eq)
 
 data CompOp
     = EqualsOp
     | NEqualsOp
-    | GreaterThanOp
-    | LessThanOp
-    | GreaterThanOreEqualOp
-    | LessThanOrEqualOp
-    deriving (Show, Eq)
-
-data AddExpr
-    = AddSingle Term
-    | AddBinary AddExpr AddOp Term
-    deriving (Show, Eq)
-
-data Term
-    = TermSingle Factor
-    | TermBinary Term TermOp Factor
-    deriving (Show, Eq)
-
-data Factor
-    = FactorPrimary Primary
-    | FactorUnary UnaryOp Factor
-    deriving (Show, Eq)
-
-data AddOp = AddOp | SubOp
-    deriving (Show, Eq)
-
-data TermOp = MulOp | DivOp | ModOp
-    deriving (Show, Eq)
-
-data UnaryOp = Plus | Minus
     deriving (Show, Eq)
 
 data Primary
@@ -292,6 +250,7 @@ data Primary
     | PrimaryFnCall FnCall
     | PrimaryParen Expr
     | PrimaryIf IfStmt
+    | PrimaryString String
     deriving (Show, Eq)
 
 data IfStmt = IfExpr Expr Expr Expr
