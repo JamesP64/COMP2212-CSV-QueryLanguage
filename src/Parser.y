@@ -24,6 +24,8 @@ import Lexer
     "BY"                   { TokenBy }
     "DESC"                 { TokenDescending }
     "ASC"                  { TokenAscending }
+    "LIMIT"                { TokenLimit }
+    "TO"                   { TokenTo }
     ".csv"                 { TokenCSV }
     "("                    { TokenOpenBracket }
     ")"                    { TokenClosedBracket }
@@ -35,14 +37,6 @@ import Lexer
     "&&"                   { TokenAND }
     "=="                   { TokenEquals }
     "!="                   { TokenNEquals }
-    ">"                    { TokenMoreThan }
-    "<"                    { TokenLessThan }
-    ">="                   { TokenMoreThanOrEqual }
-    "<="                   { TokenLessThanOrEqual }
-    "+"                    { TokenAdd }
-    "-"                    { TokenMinus }
-    "/"                    { TokenDiv }
-    "%"                    { TokenPercent }
     "IF"                   { TokenIf }
     "THEN"                 { TokenThen }
     "ELSE"                 { TokenElse }
@@ -55,10 +49,7 @@ import Lexer
 %left "||" 
 %left "&&"  
 
-%nonassoc "==" "!=" ">" "<" ">=" "<=" 
-
-%left "+" "-"  
-%left "*" "/" "%" 
+%nonassoc "==" "!="
 
 %right "CHAIN" "PRODUCT" 
 %%
@@ -75,13 +66,10 @@ Command : Combine                  { CommandCombine $1 }
         |  Filter                   { CommandFilter $1 }
         |  Extract                  { CommandExtract $1 }
         |  Sort                     { CommandSort $1 }
+        |  Limit                    { CommandLimit $1 }
 
-Combine  : "COMBINE" Source "WITH" Sources CombineTypeOpt { Combine (Just $2) $4 $5 }
-         | "COMBINE" "WITH" Sources CombineTypeOpt { Combine Nothing $3 $4 }
-
-CombineTypeOpt : "CHAIN"   { Chain }
-              | "PRODUCT" { Product }
-              |           { Chain }
+Combine  : "COMBINE" Source "WITH" Sources { Combine (Just $2) $4 }
+         | "COMBINE" "WITH" Sources { Combine Nothing $3 }
 
 Filter   : "FILTER" Source "WHERE" Expr { Filter (Just $2) $4 }
          | "FILTER" "WHERE" Expr { Filter Nothing $3 }
@@ -94,6 +82,8 @@ Sort     : "SORT" Source "BY" ColumnVar "DESC" { DescSort (Just $2) $4 }
          | "SORT" "BY" ColumnVar "DESC" { DescSort Nothing $3 }
          | "SORT" "BY" ColumnVar "ASC" { AscSort Nothing $3 }
 
+Limit    : "LIMIT" Source "TO" INT  { Limit (Just $2) $4 }
+         | "LIMIT" "TO" INT  { Limit Nothing $3 }
 
 
 Source   : Identifier ".csv"  { SourceIdentifier $1 }
@@ -183,12 +173,10 @@ data Command
     | CommandFilter Filter
     | CommandExtract Extract
     | CommandSort Sort
+    | CommandLimit Limit
     deriving (Show, Eq)
 
-data Combine = Combine (Maybe Source) [Source] CombineType
-    deriving (Show, Eq)
-
-data CombineType = Chain | Product
+data Combine = Combine (Maybe Source) [Source]
     deriving (Show, Eq)
 
 data Filter = Filter (Maybe Source) Expr
@@ -200,6 +188,9 @@ data Extract = Extract (Maybe Source) [ColumnOrExpr]
 data Sort
     = DescSort (Maybe Source) ColumnVar
     | AscSort (Maybe Source) ColumnVar
+    deriving (Show, Eq)
+
+data Limit = Limit (Maybe Source) Int
     deriving (Show, Eq)
 
 data Source

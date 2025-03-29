@@ -11,6 +11,5 @@ main = do
         [fileName] -> do
             contents <- readFile fileName
             let tree = parse $ alexScanTokens contents
-            print tree
-            print $ eval tree
+            putStrLn $ sanitizeOutput $ eval tree
         _ -> putStrLn "Usage: runhaskell Main.hs <input-file>"

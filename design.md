@@ -12,10 +12,11 @@ COMMAND [SOURCE] ... [OPTIONS]
 
 | Verb      | Purpose                                                                 | Example                                                                 |
 |-----------|-------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| `COMBINE` | Cartesian product or joins                                              | `COMBINE A.csv WITH B.csv PRODUCT`                                      |
+| `COMBINE` | Cartesian product or joins                                              | `COMBINE A.csv WITH B.csv`                                      |
 | `FILTER`  | Keep rows matching conditions                                           | `FILTER A.csv WHERE $1 = $2`                                      |
 | `EXTRACT` | Select/transform columns                                                | `EXTRACT A.csv COLUMNS $3, $1, int($2)2`                        |
 | `SORT`    | Allows the sorting of columns                                           | `SORT A.csv BY $1 DESC`                                             |
+| `LIMIT`    | Limiting in number of results                                           | `LIMIT A.csv TO 20`                                             |
 | `PRAGMA`  | Set global settings such as delimiter? (maybe)                          | `PRAGMA delimiter = "."`                                                |
 
 ---
@@ -25,13 +26,7 @@ COMMAND [SOURCE] ... [OPTIONS]
 ### **Task 1: Cartesian Product**
 
 ```bash
-COMBINE A.csv WITH B.csv PRODUCT
-```
-
-- **Output**: All combinations of rows from `A.csv` and `B.csv`, with columns ordered as `A_col1, B_col1, A_col2, B_col2`.
-
-```bash
-COMBINE A.csv WITH B.csv CHAIN
+COMBINE A.csv WITH B.csv
 ```
 
 - **Output**: All combinations of rows from `A.csv` and `B.csv`, with columns ordered as `A_col1, A_col2, B_col1, B_col2`.
@@ -86,7 +81,7 @@ COMBINE P.csv WITH Q.csv | EXTRACT COLUMNS
 <pipe>     ::= "|" <command>
 
 <command>  ::= <combine> | <filter> | <extract> | <sort>
-<combine>  ::= "COMBINE" [<source>] "WITH" <sources> ["CHAIN" | "PRODUCT"] // default to chain
+<combine>  ::= "COMBINE" [<source>] "WITH" <sources>
 <filter>   ::= "FILTER" [<source>] "WHERE" <expr>
 <extract>  ::= "EXTRACT" [<source>] ["COLUMNS" <columns>] // no columns could select whole file and output.
 <sort>     ::= "SORT" [<source>] BY <column_var> ["DESC" | "ASC"]
@@ -144,7 +139,7 @@ COMBINE P.csv WITH Q.csv | EXTRACT COLUMNS
 
 ```bash
 # 1. Combine two CSVs (Cartesian product)
-EXTRACT A.csv | COMBINE WITH B.csv PRODUCT
+EXTRACT A.csv | COMBINE WITH B.csv
 
 # 2. Filter rows where col1 matches col2, then extract cols 3 and 1
 FILTER A.csv WHERE col1 = col2 | EXTRACT COLUMNS col3, col1

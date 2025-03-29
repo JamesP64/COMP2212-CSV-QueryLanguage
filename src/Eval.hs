@@ -1,8 +1,14 @@
-module Eval (eval) where
+module Eval (eval, sanitizeOutput) where
 
 import Parser
 import System.IO.Unsafe (unsafePerformIO)
-import Debug.Trace
+import Data.List (transpose, intercalate, sortOn)
+import Data.Ord (Down(..))
+
+internalTrue :: String
+internalTrue = "InternalTrue!"
+internalFalse :: String
+internalFalse = "InternalFalse!"
 
 split :: Char -> String -> [String]
 split separator str = case break (== separator) str of
@@ -16,7 +22,7 @@ parseCsvFile delimiter fileName = do
     return $ map (split delimiter) (lines contents)
 
 boolToString :: Bool -> String
-boolToString = show
+boolToString bool = if bool then internalTrue else internalFalse
 
 parseNumber :: Number -> String
 parseNumber (IntNum i) = show i
@@ -27,7 +33,11 @@ parsePrimary (PrimaryNumber num) variables = parseNumber num
 parsePrimary (PrimaryColumnVar columnVar) variables = parseColumnVar columnVar variables
 parsePrimary (PrimaryFnCall fnCall) variables = error "TODO! - Fn Call"
 parsePrimary (PrimaryParen expr) variables = parseExpr expr variables
-parsePrimary (PrimaryIf ifStmt) variables = error "TODO! - If"
+parsePrimary (PrimaryIf (IfExpr exprCond exprThen exprElse)) variables = if compCond == internalTrue then compThen else compElse
+    where
+        compCond = parseExpr exprCond variables
+        compThen = parseExpr exprThen variables
+        compElse = parseExpr exprElse variables
 parsePrimary (PrimaryString str) variables = str
 
 parseCompExpr :: CompExpr -> [String] -> String
@@ -42,11 +52,11 @@ parseCompExpr (CompBinary lhs NEqualsOp rhs) variables = boolToString (computedL
         computedRhs = parsePrimary rhs variables
 
 parseExpr :: Expr -> [String] -> String
-parseExpr (OrExpr lhs rhs) variables = boolToString ((computedLhs == "True") || (computedRhs == "True"))
+parseExpr (OrExpr lhs rhs) variables = boolToString ((computedLhs == internalTrue) || (computedRhs == internalTrue))
     where
         computedLhs = parseExpr lhs variables
         computedRhs = parseExpr rhs variables
-parseExpr (AndExpr lhs rhs) variables = boolToString ((computedLhs == "True") && (computedRhs == "True"))
+parseExpr (AndExpr lhs rhs) variables = boolToString ((computedLhs == internalTrue) && (computedRhs == internalTrue))
     where
         computedLhs = parseExpr lhs variables
         computedRhs = parseExpr rhs variables
@@ -57,21 +67,30 @@ parseColumnVar (ColumnVar columnVar) variables = variables !! (columnVar - 1)
 
 parseColumn :: Column -> [String] -> [String]
 parseColumn (ColumnSingle columnVar) variables = [parseColumnVar columnVar variables]
-parseColumn (ColumnRange (Range fst snd)) variables = error "TODO! - Range"
+parseColumn (ColumnRange (Range (ColumnVar fst) (ColumnVarRef (ColumnVar snd)))) variables = drop (fst-1) (take snd variables)
+parseColumn (ColumnRange (Range (ColumnVar fst) ColumnWildcard)) variables = drop (fst-1) variables
 
-parseSource :: Maybe Source -> Maybe [[String]] -> [[String]]
-parseSource (Just (SourceIdentifier (Identifier identifier))) _ = unsafePerformIO $ parseCsvFile ',' (identifier++".csv")
-parseSource (Just (SourceQuery query)) _ = eval query
-parseSource _ (Just content) = content
-parseSource _ _ = error "Empty source"
+
+parseSource :: Source -> [[String]]
+parseSource (SourceIdentifier (Identifier identifier)) = unsafePerformIO $ parseCsvFile ',' (identifier++".csv")
+parseSource (SourceQuery query) = eval query
+
+parseRootSource :: Maybe Source -> Maybe [[String]] -> [[String]]
+parseRootSource (Just source) _ = parseSource source
+parseRootSource _ (Just content) = content
+parseRootSource _ _ = error "Empty source"
 
 parseCommand :: Command -> Maybe [[String]] -> [[String]]
-parseCommand (CommandCombine (Combine source sources ty)) pippedContent = error "TODO! - Combine"
-parseCommand (CommandFilter (Filter source expr)) pippedContent = filter determine (parseSource source pippedContent)
+parseCommand (CommandCombine (Combine source sources)) pippedContent = [ concat r | r <- transpose parsedSources ]
+    where
+        rootSource = parseRootSource source pippedContent
+        parsedSources = [rootSource] ++ (map parseSource sources)
+
+parseCommand (CommandFilter (Filter source expr)) pippedContent = filter determine (parseRootSource source pippedContent)
     where
         determine :: [String] -> Bool
-        determine variables = (parseExpr expr variables) == "True"
-parseCommand (CommandExtract (Extract source columnOrExpr)) pippedContent = perLine (parseSource source pippedContent)
+        determine variables = (parseExpr expr variables) == internalTrue
+parseCommand (CommandExtract (Extract source columnOrExpr)) pippedContent = perLine (parseRootSource source pippedContent)
     where
         parse :: ColumnOrExpr -> [String] -> [String]
         parse (ColumnExpr expr) variables = [parseExpr expr variables]
@@ -80,7 +99,14 @@ parseCommand (CommandExtract (Extract source columnOrExpr)) pippedContent = perL
         perLine :: [[String]] -> [[String]]
         perLine [] = []
         perLine (variables : rest) = concatMap (\co -> parse co variables) columnOrExpr : perLine rest
-parseCommand (CommandSort _) pippedContent = error "TODO! - Sort"
+parseCommand (CommandSort (DescSort source (ColumnVar idx))) pippedContent = sortOn (!! (idx-1)) content
+    where
+        content = parseRootSource source pippedContent
+parseCommand (CommandSort (AscSort source (ColumnVar idx))) pippedContent = sortOn (Down . (!! (idx-1))) content
+    where
+        content = parseRootSource source pippedContent
+parseCommand (CommandLimit (Limit source num)) pippedContent = take num (parseRootSource source pippedContent)
+
 
 eval :: Query -> [[String]]
 eval query = case unpipe query of
@@ -93,3 +119,8 @@ eval query = case unpipe query of
     unpipe :: Query -> [Command]
     unpipe (QuerySingle c) = [c]
     unpipe (QueryPipe c (Pipe q)) = c : unpipe q
+
+sanitizeOutput :: [[String]] -> String
+sanitizeOutput [] = ""
+sanitizeOutput [row] = intercalate "," row
+sanitizeOutput (row:rest) = ((intercalate "," row) ++ "\n") ++ (sanitizeOutput rest)
