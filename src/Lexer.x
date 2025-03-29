@@ -7,12 +7,14 @@ $digit = 0-9
 $alpha = [a-zA-Z]
 @IDENT = [a-zA-Z][a-zA-Z0-9]*
 FLOAT  = [0-9]+ "." [0-9]+
+@STRING = \" [^\"]* \"
 
 tokens :-
 $white+                   ;
 "--".*                    ;
 $digit+                   { \s -> TokenInt (read s) }
 FLOAT                     { \s -> TokenFloat (read s) }
+@STRING                   { \s -> TokenString (init (tail s)) }
 \|                        { \s -> TokenPipe }
 "COMBINE"                 { \s -> TokenCombine }
 "WITH"                    { \s -> TokenWith }
@@ -56,6 +58,7 @@ $alpha+                    { \s -> TokenIdentifier s }
 data Token =
     TokenInt Int            |
     TokenFloat Float        |
+    TokenString String      |
     TokenPipe               |
     TokenCombine            |
     TokenWith               |
