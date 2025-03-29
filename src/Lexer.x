@@ -28,8 +28,10 @@ FLOAT                     { \s -> TokenFloat (read s) }
 "BY"                      { \s -> TokenBy }
 "DESC"                    { \s -> TokenDescending }
 "ASC"                     { \s -> TokenAscending }
+"LIMIT"                   { \s -> TokenLimit }
+"TO"                      { \s -> TokenTo }
 ".csv"                    { \s -> TokenCSV }
-$alpha+                    { \s -> TokenIdentifier s }
+$alpha+                   { \s -> TokenIdentifier s }
 "("                       { \s -> TokenOpenBracket}
 ")"                       { \s -> TokenClosedBracket}
 \,                        { \s -> TokenComma }
@@ -40,14 +42,6 @@ $alpha+                    { \s -> TokenIdentifier s }
 "&&"                      { \s -> TokenAND }
 "=="                      { \s -> TokenEquals }
 "!="                      { \s -> TokenNEquals }
-\>                        { \s -> TokenMoreThan }
-\<                        { \s -> TokenLessThan }
-">="                      { \s -> TokenMoreThanOrEqual }
-"<="                      { \s -> TokenLessThanOrEqual }
-\+                        { \s -> TokenAdd }
-\-                        { \s -> TokenMinus }
-"/"                       { \s -> TokenDiv }
-"%"                       { \s -> TokenPercent }
 "IF"                      { \s -> TokenIf }
 "THEN"                    { \s -> TokenThen }
 "ELSE"                    { \s -> TokenElse }
@@ -72,6 +66,8 @@ data Token =
     TokenBy                 | 
     TokenDescending         | 
     TokenAscending          |
+    TokenLimit              |
+    TokenTo                 |
     TokenCSV                |
     TokenIdentifier String  |
     TokenOpenBracket        | 
@@ -84,14 +80,6 @@ data Token =
     TokenAND                |
     TokenEquals             |
     TokenNEquals            |
-    TokenMoreThan           |
-    TokenLessThan           |
-    TokenMoreThanOrEqual    |
-    TokenLessThanOrEqual    | 
-    TokenAdd                |
-    TokenMinus              |
-    TokenDiv                |
-    TokenPercent            |
     TokenIf                 |
     TokenThen               |
     TokenElse               |
