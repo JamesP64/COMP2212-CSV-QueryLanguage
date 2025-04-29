@@ -12,4 +12,4 @@ main = do
             contents <- readFile fileName
             let tree = parse $ alexScanTokens contents
             putStrLn $ sanitizeOutput $ eval tree
-        _ -> putStrLn "Usage: runhaskell Main.hs <input-file>"
+        _ -> putStrLn "stack run -- <input>"
