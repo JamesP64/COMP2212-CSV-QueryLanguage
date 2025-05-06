@@ -26,6 +26,15 @@ import Lexer
     "ASC"                  { TokenAscending }
     "LIMIT"                { TokenLimit }
     "TO"                   { TokenTo }
+    "IF"                   { TokenIf }
+    "THEN"                 { TokenThen }
+    "ELSE"                 { TokenElse }
+    "ON"                   { TokenOn }
+    "JOIN"                 { TokenJoin }
+    "INNER"                { TokenInner }
+    "FULL"                 { TokenFull }
+    "LEFT"                 { TokenLeft }
+    "RIGHT"                { TokenRight }
     ".csv"                 { TokenCSV }
     "("                    { TokenOpenBracket }
     ")"                    { TokenClosedBracket }
@@ -37,9 +46,6 @@ import Lexer
     "&&"                   { TokenAND }
     "=="                   { TokenEquals }
     "!="                   { TokenNEquals }
-    "IF"                   { TokenIf }
-    "THEN"                 { TokenThen }
-    "ELSE"                 { TokenElse }
     "."                    { TokenDot }
 
 %right "IF" "THEN" "ELSE"
@@ -52,6 +58,7 @@ import Lexer
 %nonassoc "==" "!="
 
 %right "CHAIN" "PRODUCT" 
+%right "ON"
 %%
 
 Query  : Command                   { QuerySingle $1 }
@@ -68,8 +75,19 @@ Command : Combine                  { CommandCombine $1 }
         |  Sort                     { CommandSort $1 }
         |  Limit                    { CommandLimit $1 }
 
-Combine  : "COMBINE" Source "WITH" Sources { Combine (Just $2) $4 }
-         | "COMBINE" "WITH" Sources { Combine Nothing $3 }
+Combine  : "COMBINE" Source "WITH" Sources { Combine (Just $2) $4 Chain }
+         | "COMBINE" "WITH" Sources { Combine Nothing $3 Chain }
+
+         | "COMBINE" Source "PRODUCT" "JOIN" Sources { Combine (Just $2) $5 Product }
+         | "COMBINE" "PRODUCT" "JOIN" Sources { Combine Nothing $4 Product }
+
+         | "COMBINE" Source JoinType Source "ON" Expr { Combine (Just $2) [$4] (JoinOn $6 $3) }
+         | "COMBINE" JoinType Source "ON" Expr { Combine Nothing [$3] (JoinOn $5 $2) }
+
+JoinType : "INNER" "JOIN" { InnerJoin }
+         | "FULL" "JOIN" { FullJoin }
+         | "LEFT" "JOIN" { LeftJoin }
+         | "RIGHT" "JOIN" { RightJoin }
 
 Filter   : "FILTER" Source "WHERE" Expr { Filter (Just $2) $4 }
          | "FILTER" "WHERE" Expr { Filter Nothing $3 }
@@ -176,7 +194,11 @@ data Command
     | CommandLimit Limit
     deriving (Show, Eq)
 
-data Combine = Combine (Maybe Source) [Source]
+data JoinType = LeftJoin | RightJoin | InnerJoin | FullJoin deriving (Show, Eq)
+
+data CombineType = Chain | Product | JoinOn Expr JoinType deriving (Show, Eq)
+
+data Combine = Combine (Maybe Source) [Source] CombineType
     deriving (Show, Eq)
 
 data Filter = Filter (Maybe Source) Expr

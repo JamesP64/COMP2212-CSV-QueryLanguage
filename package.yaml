@@ -47,7 +47,7 @@ library:
   - happy
 
 executables:
-  coursework-exe:
+  coursework:
     main:                Main.hs
     source-dirs:         app
     ghc-options:

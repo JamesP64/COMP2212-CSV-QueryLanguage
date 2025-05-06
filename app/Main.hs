@@ -1,15 +1,14 @@
+import Eval
 import Lexer
 import Parser
-import Eval
-import System.IO
 import System.Environment
 
 main :: IO ()
 main = do
-    args <- getArgs
-    case args of
-        [fileName] -> do
-            contents <- readFile fileName
-            let tree = parse $ alexScanTokens contents
-            putStrLn $ sanitizeOutput $ eval tree
-        _ -> putStrLn "stack run -- <input>"
+  args <- getArgs
+  case args of
+    [fileName] -> do
+      contents <- readFile fileName
+      let tree = parse $ alexScanTokens contents
+      putStrLn $ sanitizeOutput $ eval tree
+    _ -> putStrLn "stack exec -- coursework <input>"

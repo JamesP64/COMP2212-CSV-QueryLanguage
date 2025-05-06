@@ -46,7 +46,7 @@ library
     , bytestring
   default-language: Haskell2010
 
-executable coursework-exe
+executable coursework
   main-is: Main.hs
   other-modules:
       Paths_coursework

@@ -30,6 +30,15 @@ FLOAT                     { \s -> TokenFloat (read s) }
 "ASC"                     { \s -> TokenAscending }
 "LIMIT"                   { \s -> TokenLimit }
 "TO"                      { \s -> TokenTo }
+"IF"                      { \s -> TokenIf }
+"THEN"                    { \s -> TokenThen }
+"ELSE"                    { \s -> TokenElse }
+"ON"                      { \s -> TokenOn }
+"JOIN"                    { \s -> TokenJoin }
+"INNER"                   { \s -> TokenInner }
+"FULL"                    { \s -> TokenFull }
+"LEFT"                    { \s -> TokenLeft }
+"RIGHT"                   { \s -> TokenRight }
 ".csv"                    { \s -> TokenCSV }
 $alpha+                   { \s -> TokenIdentifier s }
 "("                       { \s -> TokenOpenBracket}
@@ -42,9 +51,6 @@ $alpha+                   { \s -> TokenIdentifier s }
 "&&"                      { \s -> TokenAND }
 "=="                      { \s -> TokenEquals }
 "!="                      { \s -> TokenNEquals }
-"IF"                      { \s -> TokenIf }
-"THEN"                    { \s -> TokenThen }
-"ELSE"                    { \s -> TokenElse }
 \.                        { \s -> TokenDot}
 .                         { \s -> error $ "Unexpected character: " ++ s }
 
@@ -83,6 +89,12 @@ data Token =
     TokenIf                 |
     TokenThen               |
     TokenElse               |
+    TokenOn                 |
+    TokenJoin               |
+    TokenInner              |
+    TokenFull               |
+    TokenLeft               |
+    TokenRight              |
     TokenDot
     deriving(Eq,Show)
 }

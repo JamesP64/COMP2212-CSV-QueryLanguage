@@ -1,0 +1,1 @@
+FILTER A.csv WHERE $2 != "" | SORT BY $1 DESC

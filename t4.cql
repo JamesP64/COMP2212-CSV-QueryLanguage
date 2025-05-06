@@ -1,0 +1,1 @@
+EXTRACT A.csv COLUMNS $1, "foo", $1 | SORT BY $1 DESC

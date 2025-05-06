@@ -1,0 +1,1 @@
+COMBINE A.csv PRODUCT B.csv | SORT BY $1 DESC
