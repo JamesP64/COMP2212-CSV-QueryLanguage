@@ -10,5 +10,5 @@ main = do
     [fileName] -> do
       contents <- readFile fileName
       let tree = parse $ alexScanTokens contents
-      putStr $ sanitizeOutput $ eval tree
+      putStrLn $ sanitizeOutput $ eval tree
     _ -> putStrLn "stack exec -- coursework <input>"
