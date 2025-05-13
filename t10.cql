@@ -1,0 +1,1 @@
+COMBINE S.csv PRODUCT JOIN T.csv | FILTER WHERE $1 == $2 && $5 == $6 | EXTRACT COLUMNS $3, $4

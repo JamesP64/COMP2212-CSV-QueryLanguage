@@ -1,0 +1,5 @@
+COMBINE P.csv PRODUCT JOIN Q.csv | FILTER WHERE $4 == $8 | EXTRACT COLUMNS
+    IF $5 == "" THEN $1 ELSE $5,
+    IF $6 == "" THEN $2 ELSE $6,
+    IF $7 == "" THEN $3 ELSE $7,
+    IF $8 == "" THEN $4 ELSE $8 | SORT BY $2 DESC | SORT BY $1 DESC

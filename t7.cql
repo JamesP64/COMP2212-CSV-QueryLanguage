@@ -1,0 +1,1 @@
+COMBINE F.csv PRODUCT JOIN G.csv | FILTER WHERE $2 == $4 && $3 == $5 && $2 != "" && $3 != "" | EXTRACT COLUMNS $1, $6
